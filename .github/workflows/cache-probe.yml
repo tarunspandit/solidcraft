@@ -33,3 +33,16 @@ jobs:
           path: p3
           key: probe-big-${{ matrix.os }}-48227988068
       - run: echo "PROBE retention $(date -u +%H:%M) small-0421='${{ steps.s1.outputs.cache-hit }}/${{ steps.s1.outputs.cache-matched-key }}' big-0421='${{ steps.b1.outputs.cache-hit }}' big-0427='${{ steps.b2.outputs.cache-hit }}'"
+      - id: c
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ctrl
+          key: ctrl-small-${{ matrix.os }}-v1
+      - run: |
+          echo "PROBE control exact-key restore hit='${{ steps.c.outputs.cache-hit }}' stamp=$(cat ctrl/stamp 2>/dev/null || echo none)"
+          mkdir -p ctrl; [ -f ctrl/stamp ] || date -u > ctrl/stamp
+      - if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ctrl
+          key: ctrl-small-${{ matrix.os }}-v1
