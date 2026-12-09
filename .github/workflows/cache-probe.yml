@@ -16,6 +16,18 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: Sticky disk
+        id: sticky
+        continue-on-error: true
+        uses: useblacksmith/stickydisk@3f6be1451e3cad893b778bc93495c80452a5da26 # v1.7.2
+        with:
+          key: ${{ github.repository }}-cache-probe-${{ matrix.os }}
+          path: ${{ runner.temp }}/sticky
+          commit: "true"
+      - run: |
+          echo "PROBE sticky outcome=${{ steps.sticky.outcome }} before: $(cat "$RUNNER_TEMP/sticky/stamp" 2>/dev/null || echo none)"
+          df -h "$RUNNER_TEMP/sticky" 2>/dev/null | tail -1 || true
+          date -u > "$RUNNER_TEMP/sticky/stamp" 2>/dev/null || sudo sh -c "date -u > '$RUNNER_TEMP/sticky/stamp'" || true
       - name: main's caches seen from this branch?
         id: main
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
