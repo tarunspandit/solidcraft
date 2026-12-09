@@ -1,4 +1,5 @@
 # Scratch: what the Actions cache on Blacksmith restores. Never merged; lives on cache-probe/* only.
+# Retention: restore (no save) the entries runs 48227843815 (04:21 UTC) and 48227988068 (04:27) saved.
 name: cache-probe
 on:
   push:
@@ -16,55 +17,22 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Sticky disk
-        id: sticky
-        continue-on-error: true
-        uses: useblacksmith/stickydisk@3f6be1451e3cad893b778bc93495c80452a5da26 # v1.7.2
-        with:
-          key: ${{ github.repository }}-cache-probe-${{ matrix.os }}
-          path: ${{ runner.temp }}/sticky
-          commit: "true"
-      - run: |
-          echo "PROBE sticky outcome=${{ steps.sticky.outcome }} before: $(cat "$RUNNER_TEMP/sticky/stamp" 2>/dev/null || echo none)"
-          df -h "$RUNNER_TEMP/sticky" 2>/dev/null | tail -1 || true
-          date -u > "$RUNNER_TEMP/sticky/stamp" 2>/dev/null || sudo sh -c "date -u > '$RUNNER_TEMP/sticky/stamp'" || true
-      - name: main's caches seen from this branch?
-        id: main
+      - id: s1
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: probe-main
-          key: probe-none-${{ github.run_id }}
-          restore-keys: |
-            ${{ matrix.os == 'linux' && 'v0-rust-native-tests-' || 'v0-rust-windows-build-' }}
+          path: p1
+          key: probe-small-${{ matrix.os }}-48227843815
           lookup-only: true
-      - run: echo "PROBE main-from-branch matched='${{ steps.main.outputs.cache-matched-key }}'"
-      - name: this branch's small entry from an earlier run?
-        id: small
+      - id: b1
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: probe-small
-          key: probe-small-${{ matrix.os }}-${{ github.run_id }}
-          restore-keys: probe-small-${{ matrix.os }}-
-      - name: this branch's big entry from an earlier run?
-        id: big
+          path: p2
+          key: probe-big-${{ matrix.os }}-48227843815
+          lookup-only: true
+      - id: b2
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: probe-big
-          key: probe-big-${{ matrix.os }}-${{ github.run_id }}
-          restore-keys: probe-big-${{ matrix.os }}-
-      - run: |
-          echo "PROBE small matched='${{ steps.small.outputs.cache-matched-key }}' $(cat probe-small/stamp 2>/dev/null)"
-          echo "PROBE big matched='${{ steps.big.outputs.cache-matched-key }}' $(ls -la probe-big 2>/dev/null | tail -n +2 | head -3 | tr '\n' ' ')"
-      - name: Make entries
-        run: |
-          mkdir -p probe-small probe-big
-          date -u > probe-small/stamp
-          head -c 1500000000 /dev/urandom > probe-big/blob
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: probe-small
-          key: probe-small-${{ matrix.os }}-${{ github.run_id }}
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: probe-big
-          key: probe-big-${{ matrix.os }}-${{ github.run_id }}
+          path: p3
+          key: probe-big-${{ matrix.os }}-48227988068
+          lookup-only: true
+      - run: echo "PROBE retention $(date -u +%H:%M) small-0421='${{ steps.s1.outputs.cache-hit }}' big-0421='${{ steps.b1.outputs.cache-hit }}' big-0427='${{ steps.b2.outputs.cache-hit }}'"
