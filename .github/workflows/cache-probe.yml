@@ -22,17 +22,14 @@ jobs:
         with:
           path: p1
           key: probe-small-${{ matrix.os }}-48227843815
-          lookup-only: true
       - id: b1
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: p2
           key: probe-big-${{ matrix.os }}-48227843815
-          lookup-only: true
       - id: b2
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: p3
           key: probe-big-${{ matrix.os }}-48227988068
-          lookup-only: true
-      - run: echo "PROBE retention $(date -u +%H:%M) small-0421='${{ steps.s1.outputs.cache-hit }}' big-0421='${{ steps.b1.outputs.cache-hit }}' big-0427='${{ steps.b2.outputs.cache-hit }}'"
+      - run: echo "PROBE retention $(date -u +%H:%M) small-0421='${{ steps.s1.outputs.cache-hit }}/${{ steps.s1.outputs.cache-matched-key }}' big-0421='${{ steps.b1.outputs.cache-hit }}' big-0427='${{ steps.b2.outputs.cache-hit }}'"
