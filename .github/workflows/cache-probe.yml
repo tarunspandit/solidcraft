@@ -3,7 +3,7 @@
 name: cache-probe
 on:
   push:
-    branches: ["cache-probe/**"]
+    branches: ["cache-probe-off/**"]
 permissions:
   contents: read
 jobs:
