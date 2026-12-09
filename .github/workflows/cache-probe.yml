@@ -1,0 +1,58 @@
+# Scratch: what the Actions cache on Blacksmith restores. Never merged; lives on cache-probe/* only.
+name: cache-probe
+on:
+  push:
+    branches: ["cache-probe/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [linux, windows]
+    runs-on: ${{ matrix.os == 'linux' && 'blacksmith-4vcpu-ubuntu-2404' || 'blacksmith-4vcpu-windows-2025' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: main's caches seen from this branch?
+        id: main
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: probe-main
+          key: probe-none-${{ github.run_id }}
+          restore-keys: |
+            ${{ matrix.os == 'linux' && 'v0-rust-native-tests-' || 'v0-rust-windows-build-' }}
+          lookup-only: true
+      - run: echo "PROBE main-from-branch matched='${{ steps.main.outputs.cache-matched-key }}'"
+      - name: this branch's small entry from an earlier run?
+        id: small
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: probe-small
+          key: probe-small-${{ matrix.os }}-${{ github.run_id }}
+          restore-keys: probe-small-${{ matrix.os }}-
+      - name: this branch's big entry from an earlier run?
+        id: big
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: probe-big
+          key: probe-big-${{ matrix.os }}-${{ github.run_id }}
+          restore-keys: probe-big-${{ matrix.os }}-
+      - run: |
+          echo "PROBE small matched='${{ steps.small.outputs.cache-matched-key }}' $(cat probe-small/stamp 2>/dev/null)"
+          echo "PROBE big matched='${{ steps.big.outputs.cache-matched-key }}' $(ls -la probe-big 2>/dev/null | tail -n +2 | head -3 | tr '\n' ' ')"
+      - name: Make entries
+        run: |
+          mkdir -p probe-small probe-big
+          date -u > probe-small/stamp
+          head -c 1500000000 /dev/urandom > probe-big/blob
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: probe-small
+          key: probe-small-${{ matrix.os }}-${{ github.run_id }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: probe-big
+          key: probe-big-${{ matrix.os }}-${{ github.run_id }}
